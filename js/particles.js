@@ -2,12 +2,12 @@
    CAMERA MATHS (to pin labels to dots): a dot at model position p is spun about Y by (ang+sway), tilted about X by tilt,
    multiplied by S.scale, then moved by (S.x,S.y). Camera sits 4 units back, focal 2.4:
    stageX = 960 + 960 * (p.x*2.4/(16/9)) / (4 - p.z);   stageY = 540 - 540 * (p.y*2.4) / (4 - p.z)   (stage is 1920x1080).
-   The shape number S.s is tweened by the timeline: 0 = shape 0, 1 = shape 1 ... fractions are mid-morph. */
+   Morph: S.A (from shape) -> S.B (to shape), S.m 0..1 is tweened by the timeline. S.lock 0..1 fades out the spin (flat shapes face the camera). */
 (function(){
 var Q=new URLSearchParams(location.search),LITE=Q.has('lite')||(Q.get('mode')&&Q.get('mode')!=='show');
 if(LITE)document.body.classList.add('lite');
 var N=LITE?7000:30000,cv=document.getElementById('gl'),gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true});
-var S={s:0,scale:1,tilt:.15,spin:.15,lock:0,sway:.1,op:.9,size:1,noise:.08,wave:0,burst:0,x:0,y:0,h1:225,h2:290,swirl:1.2};
+var S={s:0,A:1,B:1,m:1,scale:1,tilt:.15,spin:.15,lock:0,sway:.1,op:.9,size:1,noise:.08,wave:0,burst:0,x:0,y:0,h1:225,h2:290,swirl:1.2};
 window.Cloud={S:S,N:N};if(!gl)return;
 function rng(s){return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 function revolve(prof,seed){var r=rng(seed),L=[],tot=0,i,a=new Float32Array(N*3);
@@ -32,7 +32,45 @@ function peaks(seed){var r=rng(seed),a=new Float32Array(N*3),i;
   if(r()<.12){yy=-.8;zz=(r()-.5)*2.2}else{yy=-.8+Math.pow(r(),.55)*h;zz=(r()-.5)*(.25+.7*h)}
   a[i*3]=x;a[i*3+1]=yy;a[i*3+2]=zz}return a}
 /* (ancienne forme : objectif) lens: barrel with ridges, front glass disc, narrower mount */
-var shapes=[field(1),brain(2),peaks(3)];
+/* ---- formes ajoutées (style « données en particules ») ----
+   3 frise à nœuds lumineux · 4 masque bruité · 5 pics séparés par les seuils · 6 trois amas (k-moyennes)
+   7 barres des volumes · 8 deux disques qui se chevauchent (Dice) · 9 grille 40 × 40 avec ventricule */
+function gauss(r){return Math.sqrt(-2*Math.log(r()+1e-9))*Math.cos(6.2832*r())}
+function timeline(seed,K){var r=rng(seed),a=new Float32Array(N*3),i;
+ function cy(x){return -.12+.055*Math.exp(.52*(x+2.3))}
+ for(i=0;i<N;i++){var x,y,z;
+  if(r()<.5){var k=Math.floor(r()*K),nx=-2.3+4.6*k/(K-1),rr=.09*Math.pow(r(),1.6),th=r()*6.2832,ph=Math.acos(2*r()-1);
+   x=nx+rr*Math.sin(ph)*Math.cos(th);y=cy(nx)+rr*Math.cos(ph);z=rr*Math.sin(ph)*Math.sin(th)}
+  else{x=-2.6+5.2*r();var w=.012+.03*r()*r(),t2=r()*6.2832;y=cy(x)+w*Math.cos(t2)+.05*Math.sin(x*9);z=w*Math.sin(t2)}
+  a[i*3]=x;a[i*3+1]=y;a[i*3+2]=z}return a}
+function noisy(seed){var b=brain(seed),r=rng(seed+7),a=new Float32Array(N*3),i;
+ for(i=0;i<N;i++){if(r()<.28){var th=Math.acos(2*r()-1),ph=r()*6.2832,R=1.05+.55*r();
+   a[i*3]=R*Math.sin(th)*Math.cos(ph)*.95;a[i*3+1]=R*Math.cos(th)*.9-.15;a[i*3+2]=R*Math.sin(th)*Math.sin(ph)}
+  else if(r()<.1){a[i*3]=(r()-.5)*1.4;a[i*3+1]=-.75-r()*.5;a[i*3+2]=(r()-.5)*1.4}
+  else{a[i*3]=b[i*3];a[i*3+1]=b[i*3+1];a[i*3+2]=b[i*3+2]}}return a}
+function bands(seed){var a=peaks(seed),i;for(i=0;i<N;i++){var x=a[i*3];
+ if(Math.abs(x+.75)<.07||Math.abs(x-.55)<.07){a[i*3+1]=-.8;x+=x<-.75||(x>-.2&&x<.55)?-.08:.08}
+ a[i*3]=x<-.75?x-.22:(x>.55?x+.22:x)}return a}
+function clusters(seed){var r=rng(seed),a=new Float32Array(N*3),C=[[-1.35,-.1,.1],[0,.25,-.1],[1.35,0,.1]],W=[.25,.4,.35];
+ for(var i=0;i<N;i++){var u=r(),k=u<W[0]?0:u<W[0]+W[1]?1:2,s=r()<.75?.16:.42;
+  a[i*3]=C[k][0]+gauss(r)*s;a[i*3+1]=C[k][1]+gauss(r)*s;a[i*3+2]=C[k][2]+gauss(r)*s}return a}
+function bars(seed){var r=rng(seed),a=new Float32Array(N*3),V=[[54,838,545],[170,632,636],[214,603,605]],B=[],tot=0,i;
+ V.forEach(function(g,gi){g.forEach(function(v,j){var h=.06+v/838*1.7;B.push([-1.7+gi*1.7+(j-1)*.42,h]);tot+=h})});
+ for(i=0;i<N;i++){var u=r()*tot,k=0;while(u>B[k][1]){u-=B[k][1];k++}var b=B[k];
+  if(r()<.06){a[i*3]=-2.6+5.2*r();a[i*3+1]=-.86;a[i*3+2]=(r()-.5)*.05;continue}
+  var edge=r()<.45;a[i*3]=b[0]+(edge?(r()<.5?-.15:.15):(r()-.5)*.3);a[i*3+1]=-.85+(edge&&r()<.3?b[1]:r()*b[1]);a[i*3+2]=(r()-.5)*.12}return a}
+function venn(seed){var r=rng(seed),a=new Float32Array(N*3);
+ for(var i=0;i<N;i++){var lens=r()<.3,cx,x,y,R=.85;
+  do{var t=r()*6.2832,q=Math.sqrt(r())*R;cx=lens?0:(r()<.5?-.5:.5);x=cx+q*Math.cos(t);y=q*Math.sin(t)}
+  while(lens&&(Math.hypot(x+.5,y)>R||Math.hypot(x-.5,y)>R));
+  var ring=!lens&&r()<.35;if(ring){var t3=r()*6.2832;x=cx+R*Math.cos(t3);y=R*Math.sin(t3)}
+  a[i*3]=x;a[i*3+1]=y;a[i*3+2]=(r()-.5)*.06}return a}
+function grid(seed){var r=rng(seed),a=new Float32Array(N*3);
+ for(var i=0;i<N;i++){var x,y;
+  if(r()<.3){do{x=(r()-.5)*.9;y=(r()-.5)*.6}while((x*x)/.18+(y*y)/.06>1);x-=.25;y+=.15}
+  else{x=-1+2*Math.floor(r()*40)/39;y=-1+2*Math.floor(r()*40)/39;x+=gauss(r)*.004;y+=gauss(r)*.004}
+  a[i*3]=x;a[i*3+1]=y;a[i*3+2]=(r()-.5)*.03}return a}
+var shapes=[field(1),brain(2),peaks(3),timeline(4,7),noisy(2),bands(3),clusters(5),bars(6),venn(7),grid(8)];
 function sh(t,s){var o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
 var pr=gl.createProgram();
 gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec3 a,b;attribute vec4 r;uniform float m,t,ang,tilt,sc,asp,size,noise,wave,burst,swirl,sway,bw;uniform vec2 off;varying float v;'+
@@ -49,11 +87,11 @@ function at(n,b,sz){var l=gl.getAttribLocation(pr,n);gl.bindBuffer(gl.ARRAY_BUFF
 function U(n,v,v2,v3){var l=gl.getUniformLocation(pr,n);if(v3!==undefined)gl.uniform3f(l,v,v2,v3);else if(v2!==undefined)gl.uniform2f(l,v,v2);else gl.uniform1f(l,v)}
 function hsl(h){h=((h%360)+360)%360/60;var c=.55,x=c*(1-Math.abs(h%2-1)),r=[c,x,0,0,x,c][Math.floor(h)%6]||0,g=[x,c,c,x,0,0][Math.floor(h)%6]||0,b=[0,0,x,c,c,x][Math.floor(h)%6]||0;return[r+.35,g+.35,b+.35]}
 gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);var ang=0,last=0;
-gsap.ticker.add(function(time){var dt=Math.min(.1,time-last);last=time;ang=S.lock?0:ang+dt*S.spin;
- var s=Math.max(0,Math.min(shapes.length-1,S.s)),ia=Math.min(Math.floor(s),shapes.length-2),m=s-ia;if(shapes.length<2)m=0;
+gsap.ticker.add(function(time){var dt=Math.min(.1,time-last);last=time;ang+=dt*S.spin;
+ var L=shapes.length-1,ia=Math.max(0,Math.min(L,Math.round(S.A))),ib=Math.max(0,Math.min(L,Math.round(S.B))),m=Math.max(0,Math.min(1,S.m));
  gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
- at('a',bufs[ia],3);at('b',bufs[ia+1],3);at('r',rb,4);
- U('m',m);U('t',time);U('ang',ang);U('tilt',S.tilt);U('sc',S.scale);U('asp',16/9);U('size',S.size);U('noise',S.noise);U('wave',S.wave);U('burst',S.burst);U('swirl',S.swirl);U('sway',S.sway);U('bw',cv.width);U('off',S.x,S.y);U('op',S.op);
+ at('a',bufs[ia],3);at('b',bufs[ib],3);at('r',rb,4);
+ U('m',m);U('t',time);U('ang',ang*(1-S.lock));U('tilt',S.tilt);U('sc',S.scale);U('asp',16/9);U('size',S.size);U('noise',S.noise);U('wave',S.wave);U('burst',S.burst);U('swirl',S.swirl);U('sway',S.sway);U('bw',cv.width);U('off',S.x,S.y);U('op',S.op);
  var c1=hsl(S.h1),c2=hsl(S.h2);U('c1',c1[0],c1[1],c1[2]);U('c2',c2[0],c2[1],c2[2]);gl.drawArrays(gl.POINTS,0,N)});
 /* background colour + grain follow the dials */
 var g=document.getElementById('grain'),c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d'),d=x.createImageData(128,128);

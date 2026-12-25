@@ -187,3 +187,34 @@ body.lite #bg::before,body.lite #bg::after,body.lite #scan{animation:none}
 .net .nd.cs rect{stroke:#7dffb0}.net .nd.co rect{stroke:#ffc46b}.net .nd.ck rect{stroke:#c46bff}.net .nd.cd rect{stroke:#5ad2ff}.net .nd.ch rect{stroke:#ff8fb0}
 .net .nd .t{fill:#fff;font:600 21px "JetBrains Mono",monospace;text-anchor:middle}
 .net .nd .u{fill:#b9c2ee;font:400 20px "Inter Tight",sans-serif;text-anchor:middle}
+
+/* ---- adaptation à l'oral ---- */
+.row.solo{justify-content:center}.row.solo .fig img{height:720px}
+.vchg{display:flex;align-items:baseline;justify-content:center;gap:28px;margin-top:34px}
+.vchg b{font:600 96px/1 "Inter Tight";letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.vchg i{font:400 60px "Inter Tight";color:#8fa0ff;font-style:normal}.vchg span{font:400 40px "JetBrains Mono",monospace;color:#8fa0ff}
+#s4 .row.tri .fig img{height:440px}#s4 .row{margin-top:40px}#s4 .facts{margin-top:30px}#s4 .vchg{margin-top:26px}#s4 .vchg b{font-size:84px}
+#s2 .cards{margin-top:60px}#s2 .legend{margin-top:56px}#s2 .big{margin-top:40px}
+
+/* ---- la présentation suit l'oral mot à mot ---- */
+#s1{padding-top:230px}#s1 .big b{font-weight:500}
+#s2 .cards{margin-top:44px}#s2 .card{padding:44px 48px}#s2 .legend{margin-top:40px}
+.path{display:flex;margin-top:48px}.path span{flex:1;text-align:center;font:500 30px "Inter Tight";color:#eef;white-space:nowrap;letter-spacing:-.01em}.path b{display:block;font:400 24px "JetBrains Mono",monospace;color:#8fa0ff;margin-bottom:8px}
+.row.solo .fig img{height:660px}
+#s3b .net{height:690px;margin-top:22px}
+.st4{display:flex;gap:18px;margin-top:20px}.st4 span{border:1px solid #3a4390;background:#0c1030;border-radius:99px;padding:10px 26px;font:500 28px "Inter Tight";color:#eef;white-space:nowrap}.st4 b{font:400 24px "JetBrains Mono",monospace;color:#aebaff;margin-right:12px}
+.fig figcaption{font-size:26px;color:#aebaff;line-height:1.3}
+#s4 .row.tri .fig img{height:500px}#s4 .row.tri{gap:80px}#s4 .vchg{margin-top:20px}
+.cut{position:absolute;left:0;top:0;height:660px;width:auto;aspect-ratio:482/535}.cut rect{opacity:.24}.cut path{stroke:#fff;stroke-width:2;stroke-dasharray:6 5}.cut text{fill:#fff;font:600 24px "Inter Tight",sans-serif;text-anchor:middle}
+.wh{color:#fff}#s5 .lut{font-size:46px;margin-bottom:26px;white-space:nowrap}#s5 .lut i{width:52px;height:52px}
+#s7 .side .small{max-width:560px}
+.lcr{font:400 54px "Inter Tight";color:#d3d9ff;margin-top:44px}.lcr b{font-weight:600}.lcr b:not(.cb){color:#fff}
+#s9 .lcr{margin-top:30px}
+.mod{margin-top:70px}.mod .mh,.mod .mr{grid-template-columns:1fr 230px 230px 260px 440px}.mod .mh{font-size:28px}.mod .mh span:nth-child(2){text-align:right}.mod .mr{padding:30px 0}.mod .nm{font-size:54px}.mod .nb{font-size:56px}.mod .wo{text-align:right;font:500 44px "Inter Tight";color:#fff}
+.mod .lcr{margin-top:60px}
+.dice{margin-top:46px}.dh,.dr{grid-template-columns:200px 1fr 1fr}
+.mk{display:flex;align-items:center;gap:18px;font:500 36px "Inter Tight";margin-top:16px}.mk i{width:36px;height:36px;border-radius:9px}
+.mt{grid-template-columns:200px repeat(3,1fr)}
+#s13 .lim li{font-size:54px}#s13 .lim b{font:600 1em "Inter Tight"}#s13 .lim b.cb{color:var(--b)}#s13 .lim b.cy{color:var(--y)}#s13 .lim{max-width:1250px}
+.fin{font:600 92px/1 "Inter Tight";letter-spacing:-.03em;margin-top:60px}.fin em{font:italic 400 1em "Instrument Serif",serif;color:#aebaff;letter-spacing:0}
+#s1{padding-top:180px}#s1 .sub{display:inline-block;margin-top:14px;color:#d3d9ff}#s1 .who{margin-top:44px}#s13 .who{margin-top:44px}
